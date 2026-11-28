@@ -1,6 +1,6 @@
 name: Discover Quran Complex audio links
 
-# خطوة استكشاف بس: بتشوف روابط ملفات المجمع وشكل الملف المضغوط من غير ما ترفع حاجة.
+# خطوة استكشاف بس: مابترفعش أي حاجة.
 on:
   workflow_dispatch:
 
@@ -11,32 +11,11 @@ jobs:
   discover:
     runs-on: ubuntu-latest
     steps:
-      - name: Find download links on the Complex pages
+      - name: Probe
         run: |
-          for slug in sounds-hafs-muaiqly sounds-hafs-huthify; do
-            echo "== $slug"
-            curl -sSL -A "Mozilla/5.0" --max-time 60 "https://qurancomplex.gov.sa/$slug/" -o page.html || echo "FETCH FAILED"
-            wc -c page.html || true
-            grep -oiE 'href="[^"]+\.(zip|rar|mp3)[^"]*"' page.html | sort -u | head -20 || true
-            grep -oiE 'https?://[^"'"'"' ]+\.(zip|rar)' page.html | sort -u | head -20 || true
-          done
-      - name: Save pages for inspection
-        run: |
-          mkdir -p pages
-          for slug in sounds-hafs-muaiqly sounds-hafs-huthify quran-audios sounds category/kfgqpc-quran-audio/recite/moratal/hafs; do
-            f=pages/$(echo $slug | tr / _).html
-            curl -sSL -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36" -H "Accept-Language: ar,en" --max-time 60 "https://qurancomplex.gov.sa/$slug/" -o "$f" -w "$slug %{http_code} %{size_download} %{url_effective}\n" || true
-          done
-      - uses: actions/upload-artifact@v4
-        with:
-          name: pages
-          path: pages/
-      - name: Peek inside the surah zips (headers + central directory only)
-        run: |
-          for slug in sounds-hafs-muaiqly sounds-hafs-huthify; do
-            curl -sSL -A "Mozilla/5.0" --max-time 60 "https://qurancomplex.gov.sa/$slug/" -o p.html || continue
-            for u in $(grep -oiE 'https?://[^"'"'"' ]+\.zip' p.html | sort -u); do
-              echo "== $u"
-              curl -sSIL -A "Mozilla/5.0" --max-time 60 "$u" | grep -iE "^(HTTP|content-length|accept-ranges|content-type)" || true
-            done
+          UA="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36"
+          for u in https://qurancomplex.gov.sa/ https://qurancomplex.gov.sa/en/ https://qurancomplex.gov.sa/en/?p=3979 https://qurancomplex.gov.sa/?p=3979 https://audio.qurancomplex.gov.sa/ https://audio.qurancomplex.gov.sa/site/index.php?Lang=en; do
+            curl -sSL -A "$UA" --max-time 60 "$u" -o p.html -w "STATUS %{http_code} %{size_download} %{url_effective}\n" || echo "FAIL $u"
+            grep -oiE 'https?://[^"'"'"' <>]*(sound|audio|mp3|zip|recit|moratal)[^"'"'"' <>]*' p.html | sort -u | head -40
+            echo "-----"
           done
