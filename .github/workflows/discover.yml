@@ -1,0 +1,31 @@
+name: Discover Quran Complex audio links
+
+# خطوة استكشاف بس: بتشوف روابط ملفات المجمع وشكل الملف المضغوط من غير ما ترفع حاجة.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Find download links on the Complex pages
+        run: |
+          for slug in sounds-hafs-muaiqly sounds-hafs-huthify; do
+            echo "== $slug"
+            curl -sSL -A "Mozilla/5.0" --max-time 60 "https://qurancomplex.gov.sa/$slug/" -o page.html || echo "FETCH FAILED"
+            wc -c page.html || true
+            grep -oiE 'href="[^"]+\.(zip|rar|mp3)[^"]*"' page.html | sort -u | head -20 || true
+            grep -oiE 'https?://[^"'"'"' ]+\.(zip|rar)' page.html | sort -u | head -20 || true
+          done
+      - name: Peek inside the surah zips (headers + central directory only)
+        run: |
+          for slug in sounds-hafs-muaiqly sounds-hafs-huthify; do
+            curl -sSL -A "Mozilla/5.0" --max-time 60 "https://qurancomplex.gov.sa/$slug/" -o p.html || continue
+            for u in $(grep -oiE 'https?://[^"'"'"' ]+\.zip' p.html | sort -u); do
+              echo "== $u"
+              curl -sSIL -A "Mozilla/5.0" --max-time 60 "$u" | grep -iE "^(HTTP|content-length|accept-ranges|content-type)" || true
+            done
+          done
