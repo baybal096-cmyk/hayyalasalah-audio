@@ -14,8 +14,8 @@ jobs:
       - name: Probe
         run: |
           UA="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36"
-          for u in https://qurancomplex.gov.sa/ https://qurancomplex.gov.sa/en/ https://qurancomplex.gov.sa/en/?p=3979 https://qurancomplex.gov.sa/?p=3979 https://audio.qurancomplex.gov.sa/ https://audio.qurancomplex.gov.sa/site/index.php?Lang=en; do
-            curl -sSL -A "$UA" --max-time 60 "$u" -o p.html -w "STATUS %{http_code} %{size_download} %{url_effective}\n" || echo "FAIL $u"
-            grep -oiE 'https?://[^"'"'"' <>]*(sound|audio|mp3|zip|recit|moratal)[^"'"'"' <>]*' p.html | sort -u | head -40
-            echo "-----"
-          done
+          curl -sSL -A "$UA" --max-time 60 https://qurancomplex.gov.sa/ -o home.html
+          echo "== title"; grep -oiE '<title>[^<]*' home.html | head -2
+          echo "== hrefs"; grep -oiE 'href="[^"#]+"' home.html | sed 's/href=//' | sort -u | head -150
+          echo "== scripts/api"; grep -oiE '(api|graphql|wp-json)[^"'"'"' <>]{0,80}' home.html | sort -u | head -30
+          echo "== words"; grep -oE '(تلاو|صوت|مرتل)[^<"]{0,40}' home.html | sort -u | head -30
