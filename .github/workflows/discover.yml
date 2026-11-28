@@ -20,6 +20,17 @@ jobs:
             grep -oiE 'href="[^"]+\.(zip|rar|mp3)[^"]*"' page.html | sort -u | head -20 || true
             grep -oiE 'https?://[^"'"'"' ]+\.(zip|rar)' page.html | sort -u | head -20 || true
           done
+      - name: Save pages for inspection
+        run: |
+          mkdir -p pages
+          for slug in sounds-hafs-muaiqly sounds-hafs-huthify quran-audios sounds category/kfgqpc-quran-audio/recite/moratal/hafs; do
+            f=pages/$(echo $slug | tr / _).html
+            curl -sSL -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36" -H "Accept-Language: ar,en" --max-time 60 "https://qurancomplex.gov.sa/$slug/" -o "$f" -w "$slug %{http_code} %{size_download} %{url_effective}\n" || true
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pages
+          path: pages/
       - name: Peek inside the surah zips (headers + central directory only)
         run: |
           for slug in sounds-hafs-muaiqly sounds-hafs-huthify; do
